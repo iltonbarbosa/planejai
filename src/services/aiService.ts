@@ -36,6 +36,67 @@ export interface InsightData {
   }
 }
 
+export interface ConversationMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  createdAt: string
+}
+
+export const buildConversationPrompt = (
+  simulation: Record<string, string>,
+  question: string,
+  history: ConversationMessage[],
+) => {
+  const contextEntries = [
+    ['renda', simulation.income ?? ''],
+    ['custos fixos', simulation.expenses ?? ''],
+    ['dívidas', simulation.debts ?? ''],
+    ['meta', simulation.goalName ?? ''],
+    ['valor da meta', simulation.goalAmount ?? ''],
+    ['prazo', simulation.goalDeadline ?? ''],
+  ]
+
+  const contextText = contextEntries
+    .filter(([, value]) => Boolean(value))
+    .map(([label, value]) => `- ${label}: ${value}`)
+    .join('\n')
+
+  const recentHistory = history.slice(-6).map((entry) => {
+    const prefix = entry.role === 'user' ? 'Usuário' : 'Assistente'
+    return `- ${prefix}: ${entry.content}`
+  })
+
+  return [
+    'Você é um assistente financeiro prestativo e claro.',
+    'Responda em português brasileiro, em até 120 palavras, de forma objetiva e prática.',
+    'Contexto da simulação:',
+    contextText || '- sem contexto adicional',
+    '',
+    'Histórico recente:',
+    recentHistory.length ? recentHistory.join('\n') : '- Nenhum histórico ainda.',
+    '',
+    'Pergunta atual do usuário:',
+    question,
+    '',
+    'Instruções: responda como se fosse uma conversa natural, sem usar markdown e sem listar muitos tópicos.',
+  ].join('\n')
+}
+
+export const createMockConversationReply = (question: string) => {
+  const normalizedQuestion = question.toLowerCase()
+
+  if (normalizedQuestion.includes('econom') || normalizedQuestion.includes('mês')) {
+    return 'Com base na sua simulação, o melhor caminho é economizar por mês de forma consistente e revisar os gastos fixos para chegar à meta com mais segurança.'
+  }
+
+  if (normalizedQuestion.includes('meta') || normalizedQuestion.includes('prazo')) {
+    return 'Sua meta ainda pode ser alcançada, mas vale ajustar o prazo ou o valor reservado mensalmente para reduzir o risco financeiro na sua simulação.'
+  }
+
+  return 'A partir da sua simulação, eu recomendo manter o foco na economia mensal e revisar o orçamento para alcançar a meta com mais tranquilidade.'
+}
+
 const API_KEY = String(import.meta.env.VITE_GEMINI_API_KEY)
 const MODEL_NAME = String(import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.0-flash')
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1/models/${MODEL_NAME}:generateContent?key=${API_KEY}`
@@ -78,9 +139,8 @@ const createMockInsight = (): InsightData => ({
 })
 
 export const shouldRetryRequest = (statusCode: number, attempt: number) => {
-  // Para 429, não tente retry - é cota esgotada
   if (statusCode === 429) {
-    return false
+    return attempt < 2
   }
 
   const retryableStatusCodes = [500, 502, 503, 504]
@@ -141,7 +201,7 @@ const callGeminiAPI = async (prompt: string, attempt = 0) => {
 
 export const getInsight = async (prompt: string) => {
   const response = await callGeminiAPI(prompt)
-  
+
   // Se houver erro de cota (response = null), retorna mock
   if (!response) {
     return createMockInsight()
@@ -149,4 +209,20 @@ export const getInsight = async (prompt: string) => {
 
   const json = response.candidates[0].content.parts[0].text
   return JSON.parse(json) as InsightData
+}
+
+export const getConversationReply = async (
+  simulation: Record<string, string>,
+  question: string,
+  history: ConversationMessage[],
+) => {
+  const prompt = buildConversationPrompt(simulation, question, history)
+  const response = await callGeminiAPI(prompt)
+
+  if (!response) {
+    return createMockConversationReply(question)
+  }
+
+  const text = response.candidates[0].content.parts[0].text
+  return text.replace(/```json|```/g, '').trim()
 }

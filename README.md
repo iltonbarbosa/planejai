@@ -15,8 +15,9 @@ Planejai é um **educador financeiro inteligente** que:
 ✅ **Formulário Multi-Step** - Coleta dados financeiros de forma intuitiva
 ✅ **Cálculos Automáticos** - Calcula economia mensal necessária
 ✅ **Insights com IA** - Google Gemini gera recomendações personalizadas
+✅ **Chat Conversacional com IA** - Permite fazer perguntas sobre a simulação e receber respostas claras
 ✅ **Histórico de Simulações** - Lista todas as simulações criadas
-✅ **Persistência Local** - Dados salvos em localStorage
+✅ **Persistência Local** - Dados e conversas salvos em localStorage
 ✅ **Mock Automático de IA** - Funciona mesmo sem cota da API
 
 ## 🚀 Como Usar
@@ -134,7 +135,22 @@ npm run format    # Formata código
 - `src/pages/SimulationHistoryPage.tsx` - Página criada
 - `src/router.tsx` - Rota conectada
 
-### 2. **Mock Automático de IA** 🤖
+### 2. **Chat Conversacional com IA** 💬
+
+**Adicionado:**
+- Campo de texto para o usuário enviar perguntas sobre a simulação
+- Respostas claras e objetivas da IA com base nos dados da simulação
+- Histórico de perguntas e respostas exibido na tela
+- Rolagem automática para a última mensagem
+- Feedback de carregamento e erro para o usuário
+- Persistência do histórico em `localStorage`
+
+**Arquivos modificados:**
+- `src/components/features/SimulationResults/AIInsightCardProps.tsx` - Interface do chat
+- `src/services/aiService.ts` - Geração de respostas conversacionais e fallback
+- `src/data/simulation.ts` - Estrutura para salvar o histórico da conversa
+
+### 3. **Mock Automático de IA** 🤖
 
 **Adicionado:**
 - Fallback automático quando cota 429

@@ -96,4 +96,10 @@ export type SimulationFormData = Record<
 export type SimulationRecord = SimulationFormData & {
   id: string
   insight?: InsightData
+  aiConversation?: Array<{
+    id: string
+    role: 'user' | 'assistant'
+    content: string
+    createdAt: string
+  }>
 }
